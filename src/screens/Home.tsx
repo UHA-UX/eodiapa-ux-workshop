@@ -86,7 +86,7 @@ export default function Home({ symptom, onSymptomChange, onResult }: Props) {
           </Button>
         </div>
         <p id="symptom-hint" className="text-sm text-muted-foreground">
-          언제부터, 어디가, 어떻게 불편한지 편하게 적어주세요. 이 글은 의료진에게도 전달돼요.
+          언제부터, 어디가, 어떻게 불편한지 편하게 적어주세요. 이 글은 AI 분석을 위해 외부 서버로 보내지고 의료진에게도 전달돼요.
         </p>
         <Textarea
           id="symptom"

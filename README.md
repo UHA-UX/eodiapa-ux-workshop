@@ -121,7 +121,7 @@ React 19 · Vite · TypeScript · Tailwind CSS v4 · [shadcn/ui](https://ui.shad
 `src/components/ui/`에 이미 여러 컴포넌트가 들어 있어요. 더 필요하면 이렇게 추가하세요.
 
 ```bash
-npx shadcn@latest add <컴포넌트 이름>
+npx shadcn@4.23.1 add <컴포넌트 이름>
 ```
 
 ## 명령어
