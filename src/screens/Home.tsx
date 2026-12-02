@@ -1,11 +1,12 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { LoaderCircle, Sparkles } from 'lucide-react'
-import { recommendDepartment, tidyMemo, type Triage } from '@/ai/assistant'
+import { detectDanger, recommendDepartment, tidyMemo, type Triage } from '@/ai/assistant'
 import ScreenTitle from '@/components/ScreenTitle'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import EmergencyNotice from '@/screens/EmergencyNotice'
 
 const EXAMPLES = [
   '목이 아프고 기침이 나요',
@@ -24,9 +25,15 @@ type Props = {
 export default function Home({ symptom, onSymptomChange, onResult }: Props) {
   const [loading, setLoading] = useState(false)
   const [empty, setEmpty] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState<'long' | 'retry' | null>(null)
   const [tidying, setTidying] = useState(false)
   const [tidyStatus, setTidyStatus] = useState<'idle' | 'done' | 'failed'>('idle')
+  const failedRef = useRef<HTMLDivElement>(null)
+  const danger = detectDanger(symptom)
+
+  useEffect(() => {
+    if (failed) failedRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [failed])
 
   const tidy = async () => {
     if (tidying || loading || !symptom.trim()) return
@@ -51,11 +58,11 @@ export default function Home({ symptom, onSymptomChange, onResult }: Props) {
       return
     }
     setLoading(true)
-    setFailed(false)
+    setFailed(null)
     try {
       onResult(await recommendDepartment(symptom))
-    } catch {
-      setFailed(true)
+    } catch (e) {
+      setFailed(e instanceof Error && e.message === 'TOO_LONG' ? 'long' : 'retry')
     } finally {
       setLoading(false)
     }
@@ -134,12 +141,27 @@ export default function Home({ symptom, onSymptomChange, onResult }: Props) {
       </div>
 
       {failed && (
-        <Alert variant="destructive" className="mt-6">
-          <AlertTitle>진료과를 추천받지 못했어요</AlertTitle>
-          <AlertDescription>
-            잠시 후 다시 시도해 주세요. 적어주신 증상은 그대로 남아 있어요.
-          </AlertDescription>
-        </Alert>
+        <div ref={failedRef} className="mt-6 flex flex-col gap-4">
+          {danger.emergency && <EmergencyNotice selfHarm={danger.selfHarm} />}
+          <Alert variant="destructive">
+            <AlertTitle>{failed === 'long' ? '글이 너무 길어요' : '진료과를 추천받지 못했어요'}</AlertTitle>
+            <AlertDescription>
+              <p>
+                {failed === 'long' ? '내용을 줄여서 다시 시도해 주세요.' : '잠시 후 다시 시도해 주세요.'} 적어주신 증상은
+                그대로 남아 있어요.
+              </p>
+              {!danger.emergency && <p>숨이 차거나 가슴이 아프면 119에 전화하세요.</p>}
+            </AlertDescription>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onResult({ department: null, message: '', ...danger })}
+              className="mt-3 h-11 w-full text-base"
+            >
+              진료과 직접 고르기
+            </Button>
+          </Alert>
+        </div>
       )}
 
       <Button type="submit" disabled={loading || tidying} className="mt-6 h-12 w-full text-base">

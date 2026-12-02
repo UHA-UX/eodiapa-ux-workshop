@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react'
 import type { Triage } from '@/ai/assistant'
 import { DEPARTMENTS, DOCTORS, type Department, type Doctor } from '@/data/hospital'
 import ScreenTitle from '@/components/ScreenTitle'
+import EmergencyNotice from '@/screens/EmergencyNotice'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
@@ -20,11 +21,16 @@ export default function Result({ triage, department, onDepartmentChange, onSelec
 
   return (
     <div>
+      {triage.emergency && (
+        <div className="mb-4">
+          <EmergencyNotice selfHarm={triage.selfHarm} />
+        </div>
+      )}
       {byAI && <Badge variant="secondary">AI 추천</Badge>}
       <div className={byAI ? 'mt-2' : ''}>
         <ScreenTitle>{department ?? '진료과를 골라주세요'}</ScreenTitle>
       </div>
-      {byAI && triage.message && (
+      {byAI && !triage.emergency && triage.message && (
         <p className="mt-3 rounded-lg bg-secondary p-4 text-base text-secondary-foreground">{triage.message}</p>
       )}
       {triage.department === null && department === null && (
